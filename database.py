@@ -9,16 +9,16 @@ def conectar_bd():
 
 def crear_tabla():
     conexion = conectar_bd()
-
     conexion.execute("""
         CREATE TABLE IF NOT EXISTS productos (
             id INTEGER PRIMARY KEY,
             nombre TEXT NOT NULL,
+            descripcion TEXT NOT NULL,
             precio INTEGER NOT NULL,
+            stock INTEGER NOT NULL,
             activo BOOLEAN NOT NULL DEFAULT 1
         )
     """)
-
     conexion.commit()
     conexion.close()
 
