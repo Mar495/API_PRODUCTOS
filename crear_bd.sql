@@ -1,0 +1,6 @@
+CREATE TABLE productos (
+    id INTEGER PRIMARY KEY,
+    nombre TEXT NOT NULL,
+    precio INTEGER NOT NULL,
+    activo BOOLEAN NOT NULL DEFAULT 1
+);
