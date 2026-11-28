@@ -1,0 +1,246 @@
+import psycopg
+
+
+def conectar_bd():
+    conexion = psycopg.connect(
+        host="localhost",
+        port=5432,
+        dbname="drogueria_cristo_rey",
+        user="postgres",
+        password="1234"
+    )
+    return conexion
+
+
+# Consultar todos los productos.
+def obtener_productos_pg():
+    conexion = conectar_bd()
+
+    try:
+        cursor = conexion.cursor()
+
+        cursor.execute("""
+            SELECT
+                id_producto,
+                nombre,
+                descripcion,
+                precio,
+                stock,
+                activo,
+                codigo_barras
+            FROM productos
+            ORDER BY id_producto;
+        """)
+
+        productos = cursor.fetchall()
+        columnas = [columna.name for columna in cursor.description]
+
+        resultado = [
+            dict(zip(columnas, producto))
+            for producto in productos
+        ]
+
+        cursor.close()
+        return resultado
+
+    finally:
+        conexion.close()
+
+
+# Consultar un producto por su ID.
+def obtener_producto_pg(id_producto):
+    conexion = conectar_bd()
+
+    try:
+        cursor = conexion.cursor()
+
+        cursor.execute("""
+            SELECT
+                id_producto,
+                nombre,
+                descripcion,
+                precio,
+                stock,
+                activo,
+                codigo_barras
+            FROM productos
+            WHERE id_producto = %s;
+        """, (id_producto,))
+
+        producto = cursor.fetchone()
+
+        if producto is None:
+            return None
+
+        columnas = [columna.name for columna in cursor.description]
+        return dict(zip(columnas, producto))
+
+    finally:
+        conexion.close()
+
+
+# Crear un producto.
+def insertar_producto_pg(
+    nombre,
+    descripcion,
+    precio,
+    stock,
+    id_categoria,
+    codigo_barras=None
+):
+    conexion = conectar_bd()
+
+    try:
+        cursor = conexion.cursor()
+
+        cursor.execute("""
+            INSERT INTO productos (
+                id_categoria,
+                nombre,
+                descripcion,
+                precio,
+                stock,
+                activo,
+                codigo_barras
+            )
+            VALUES (%s, %s, %s, %s, %s, TRUE, %s)
+            RETURNING id_producto;
+        """, (
+            id_categoria,
+            nombre,
+            descripcion,
+            precio,
+            stock,
+            codigo_barras
+        ))
+
+        id_nuevo = cursor.fetchone()[0]
+        conexion.commit()
+
+        return obtener_producto_pg(id_nuevo)
+
+    except Exception:
+        conexion.rollback()
+        raise
+
+    finally:
+        conexion.close()
+
+
+# Actualizar un producto existente.
+def actualizar_producto_pg(
+    id_producto,
+    nombre,
+    descripcion,
+    precio,
+    stock,
+    id_categoria,
+    codigo_barras=None
+):
+    conexion = conectar_bd()
+
+    try:
+        cursor = conexion.cursor()
+
+        cursor.execute("""
+            UPDATE productos
+            SET
+                id_categoria = %s,
+                nombre = %s,
+                descripcion = %s,
+                precio = %s,
+                stock = %s,
+                codigo_barras = %s
+            WHERE id_producto = %s
+            AND activo = TRUE
+            RETURNING id_producto;
+        """, (
+            id_categoria,
+            nombre,
+            descripcion,
+            precio,
+            stock,
+            codigo_barras,
+            id_producto
+        ))
+
+        actualizado = cursor.fetchone()
+
+        if actualizado is None:
+            conexion.rollback()
+            return None
+
+        conexion.commit()
+
+        return obtener_producto_pg(id_producto)
+
+    except Exception:
+        conexion.rollback()
+        raise
+
+    finally:
+        conexion.close()
+
+
+# Desactivar un producto sin borrar su registro.
+def desactivar_producto_pg(id_producto):
+    conexion = conectar_bd()
+
+    try:
+        cursor = conexion.cursor()
+
+        cursor.execute("""
+            UPDATE productos
+            SET activo = FALSE
+            WHERE id_producto = %s
+            AND activo = TRUE
+            RETURNING id_producto;
+        """, (id_producto,))
+
+        desactivado = cursor.fetchone()
+
+        if desactivado is None:
+            conexion.rollback()
+            return False
+
+        conexion.commit()
+        return True
+
+    except Exception:
+        conexion.rollback()
+        raise
+
+    finally:
+        conexion.close()
+
+
+# Reactivar un producto que se encuentra inactivo.
+def reactivar_producto_pg(id_producto):
+    conexion = conectar_bd()
+
+    try:
+        cursor = conexion.cursor()
+
+        cursor.execute("""
+            UPDATE productos
+            SET activo = TRUE
+            WHERE id_producto = %s
+            AND activo = FALSE
+            RETURNING id_producto;
+        """, (id_producto,))
+
+        reactivado = cursor.fetchone()
+
+        if reactivado is None:
+            conexion.rollback()
+            return False
+
+        conexion.commit()
+        return True
+
+    except Exception:
+        conexion.rollback()
+        raise
+
+    finally:
+        conexion.close()

@@ -1,3 +1,5 @@
 fastapi
 uvicorn
-pydantic
+psycopg
+pwdlib[argon2]
+PyJWT
