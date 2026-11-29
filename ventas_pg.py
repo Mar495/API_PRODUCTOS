@@ -68,9 +68,10 @@ def registrar_venta(
                 id_cliente,
                 id_usuario,
                 total,
-                estado
+                estado,
+                archivada
             )
-            VALUES (%s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, FALSE)
             RETURNING id_venta, fecha;
         """, (
             id_cliente,
@@ -506,30 +507,23 @@ def obtener_comprobante_venta(id_venta):
                 v.total,
                 v.estado,
                 v.archivada,
-
                 v.forma_pago,
                 v.medio_pago,
                 v.dinero_recibido,
                 v.cambio_devuelto,
-
                 c.id_cliente,
                 c.nombre AS cliente,
                 c.documento,
                 c.telefono,
                 c.correo,
                 c.direccion,
-
                 u.id_usuario,
                 u.nombre AS usuario
-
             FROM ventas v
-
             INNER JOIN clientes c
                 ON v.id_cliente = c.id_cliente
-
             INNER JOIN usuarios u
                 ON v.id_usuario = u.id_usuario
-
             WHERE v.id_venta = %s;
         """, (id_venta,))
 
@@ -562,14 +556,10 @@ def obtener_comprobante_venta(id_venta):
                 dv.cantidad,
                 dv.precio_unitario,
                 dv.subtotal
-
             FROM detalle_ventas dv
-
             INNER JOIN productos p
                 ON dv.id_producto = p.id_producto
-
             WHERE dv.id_venta = %s
-
             ORDER BY dv.id_detalle_venta ASC;
         """, (id_venta,))
 
