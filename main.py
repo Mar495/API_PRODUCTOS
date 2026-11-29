@@ -12,11 +12,12 @@ from fastapi import (
     Query,
 )
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.security import (
-    HTTPBearer,
-    HTTPAuthorizationCredentials,
-)
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
+
+# ==================================================
+# IMPORTACIONES DE POSTGRESQL
+# ==================================================
 
 from ventas_pg import (
     registrar_venta,
@@ -47,19 +48,7 @@ from inventario_pg import (
     obtener_movimientos_producto,
 )
 
-from database import (
-    crear_tabla,
-    cargar_datos_iniciales,
-    actualizar_tabla,
-    obtener_productos,
-    obtener_producto_por_id,
-    insertar_producto,
-    actualizar_producto,
-    desactivar_producto,
-)
-
 from models import (
-    ProductoCreate,
     ProductoPostgresCreate,
     LoginRequest,
 )
@@ -89,7 +78,6 @@ from clientes_pg import (
 from dashboard_pg import obtener_resumen_dashboard_pg
 
 
-
 # ==================================================
 # CONFIGURACIÓN GENERAL
 # ==================================================
@@ -97,7 +85,7 @@ from dashboard_pg import obtener_resumen_dashboard_pg
 app = FastAPI(
     title="API Droguería Cristo Rey",
     version="1.0.0",
-    description="API para la gestión de productos, categorías e inventario."
+    description="API para la gestión de productos, categorías, clientes, inventario y ventas."
 )
 
 
@@ -215,12 +203,14 @@ class CategoriaRequest(BaseModel):
     nombre: str = Field(min_length=2, max_length=100)
     descripcion: str | None = None
 
+
 class ClienteCreateRequest(BaseModel):
     nombre: str = Field(min_length=2, max_length=100)
     documento: str | None = Field(default=None, max_length=30)
     telefono: str | None = Field(default=None, max_length=30)
     correo: str | None = Field(default=None, max_length=100)
     direccion: str | None = Field(default=None, max_length=200)
+
 
 class ProductoVentaRequest(BaseModel):
     id_producto: int
@@ -259,6 +249,7 @@ class UsuarioEstadoRequest(BaseModel):
 class UsuarioPasswordRequest(BaseModel):
     nueva_password: str = Field(min_length=8, max_length=128)
 
+
 # ==================================================
 # CONFIGURACIÓN CORS
 # ==================================================
@@ -270,20 +261,14 @@ origenes_cors = os.getenv(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[origen.strip() for origen in origenes_cors],
+    allow_origins=[
+        origen.strip()
+        for origen in origenes_cors
+    ],
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-# ==================================================
-# INICIALIZACIÓN DE SQLITE ANTERIOR
-# ==================================================
-
-crear_tabla()
-cargar_datos_iniciales()
-actualizar_tabla()
 
 
 # ==================================================
@@ -381,7 +366,6 @@ def modificar_producto_postgres(
     producto: ProductoPostgresCreate,
     usuario: dict = Depends(verificar_administrador)
 ):
-
     actualizado = actualizar_producto_pg(
         id_producto,
         producto.nombre,
@@ -406,7 +390,6 @@ def eliminar_producto_postgres(
     id_producto: int,
     usuario: dict = Depends(verificar_administrador)
 ):
-
     desactivado = desactivar_producto_pg(id_producto)
 
     if not desactivado:
@@ -417,7 +400,7 @@ def eliminar_producto_postgres(
 
     return Response(status_code=204)
 
-# Reactivar un producto en PostgreSQL.
+
 @app.patch("/api/pg/productos/{id_producto}/reactivar")
 def reactivar_producto_postgres(
     id_producto: int,
@@ -464,7 +447,6 @@ def crear_categoria_postgres(
     categoria: CategoriaRequest,
     usuario: dict = Depends(verificar_administrador)
 ):
-
     return insertar_categoria_pg(
         categoria.nombre,
         categoria.descripcion
@@ -477,7 +459,6 @@ def modificar_categoria_postgres(
     categoria: CategoriaRequest,
     usuario: dict = Depends(verificar_administrador)
 ):
-
     actualizada = actualizar_categoria_pg(
         id_categoria,
         categoria.nombre,
@@ -498,7 +479,6 @@ def eliminar_categoria_postgres(
     id_categoria: int,
     usuario: dict = Depends(verificar_administrador)
 ):
-
     desactivada = desactivar_categoria_pg(id_categoria)
 
     if not desactivada:
@@ -559,7 +539,7 @@ def listar_clientes_postgres(
 ):
     return obtener_clientes_pg()
 
-# Registrar un cliente nuevo.
+
 @app.post("/api/pg/clientes", status_code=201)
 def registrar_cliente_postgres(
     datos: ClienteCreateRequest,
@@ -595,16 +575,8 @@ def registrar_cliente_postgres(
 
 
 # ==================================================
-# MÓDULO DE VENTAS EN POSTGRESQL
+# VENTAS EN POSTGRESQL
 # ==================================================
-
-from datetime import date
-from fastapi import Query
-
-
-# --------------------------------------------------
-# REGISTRAR UNA VENTA
-# --------------------------------------------------
 
 @app.post("/api/pg/ventas", status_code=201)
 def crear_venta_postgres(
@@ -636,10 +608,6 @@ def crear_venta_postgres(
         )
 
 
-# --------------------------------------------------
-# LISTAR VENTAS
-# --------------------------------------------------
-
 @app.get("/api/pg/ventas")
 def listar_ventas_postgres(
     busqueda: str | None = Query(default=None),
@@ -662,10 +630,6 @@ def listar_ventas_postgres(
     )
 
 
-# --------------------------------------------------
-# CONSULTAR DETALLES DE UNA VENTA
-# --------------------------------------------------
-
 @app.get("/api/pg/ventas/{id_venta}")
 def consultar_detalle_venta_postgres(
     id_venta: int,
@@ -681,10 +645,6 @@ def consultar_detalle_venta_postgres(
 
     return detalles
 
-
-# --------------------------------------------------
-# CONSULTAR COMPROBANTE DE UNA VENTA
-# --------------------------------------------------
 
 @app.get("/api/pg/ventas/{id_venta}/comprobante")
 def consultar_comprobante_venta_postgres(
@@ -702,10 +662,6 @@ def consultar_comprobante_venta_postgres(
     return comprobante
 
 
-# --------------------------------------------------
-# ARCHIVAR UNA VENTA
-# --------------------------------------------------
-
 @app.patch("/api/pg/ventas/{id_venta}/archivar")
 def archivar_venta_postgres(
     id_venta: int,
@@ -721,10 +677,6 @@ def archivar_venta_postgres(
         )
 
 
-# --------------------------------------------------
-# REACTIVAR UNA VENTA ARCHIVADA
-# --------------------------------------------------
-
 @app.patch("/api/pg/ventas/{id_venta}/reactivar")
 def reactivar_venta_postgres(
     id_venta: int,
@@ -739,100 +691,11 @@ def reactivar_venta_postgres(
             detail=str(error)
         )
 
-# ==================================================
-# PRODUCTOS ANTERIORES EN SQLITE
-# Se conservan por compatibilidad.
-# ==================================================
-
-@app.get("/api/productos")
-def listar_productos():
-    return obtener_productos()
-
-import fastapi
-@app.get("/api/productos/{id}")
-def obtener_producto(id: int):
-
-    producto = obtener_producto_por_id(id)
-
-    if producto is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Producto no encontrado"
-        )
-
-    return producto
-
-
-@app.post("/api/productos", status_code=201)
-def crear_producto_sqlite(
-    producto: ProductoPostgresCreate,
-    usuario: dict = Depends(verificar_administrador)
-):
-
-    insertar_producto(
-        producto.id,
-        producto.nombre,
-        producto.descripcion,
-        producto.precio,
-        producto.stock
-    )
-
-    return {
-        "mensaje": "Producto creado en SQLite",
-        "producto": producto
-    }
-
-
-@app.put("/api/productos/{id}")
-def actualizar_producto_api(
-    id: int,
-    producto_actualizado: ProductoCreate,
-    usuario: dict = Depends(verificar_administrador)
-):
-
-    actualizado = actualizar_producto(
-        id,
-        producto_actualizado.nombre,
-        producto_actualizado.descripcion,
-        producto_actualizado.precio,
-        producto_actualizado.stock
-    )
-
-    if not actualizado:
-        raise HTTPException(
-            status_code=404,
-            detail="Producto no encontrado"
-        )
-
-    return {
-        "mensaje": "Producto actualizado en SQLite",
-        "producto": obtener_producto_por_id(id)
-    }
-
-
-@app.delete("/api/productos/{id}", status_code=204)
-def eliminar_producto_sqlite(
-    id: int,
-    usuario: dict = Depends(verificar_administrador)
-):
-
-    desactivado = desactivar_producto(id)
-
-    if not desactivado:
-        raise HTTPException(
-            status_code=404,
-            detail="Producto no encontrado"
-        )
-
-    return fastapi.Response(status_code=204)
-
 
 # ==================================================
-# GESTIÓN DE USUARIOS - POSTGRESQL
+# GESTIÓN DE USUARIOS EN POSTGRESQL
 # ==================================================
 
-
-# Consultar todos los usuarios.
 @app.get("/api/pg/usuarios")
 def listar_usuarios(
     usuario_actual: dict = Depends(verificar_administrador)
@@ -840,7 +703,6 @@ def listar_usuarios(
     return obtener_usuarios_pg()
 
 
-# Consultar un usuario por ID.
 @app.get("/api/pg/usuarios/{id_usuario}")
 def consultar_usuario(
     id_usuario: int,
@@ -857,7 +719,6 @@ def consultar_usuario(
     return usuario
 
 
-# Crear un usuario.
 @app.post("/api/pg/usuarios")
 def registrar_usuario(
     datos: UsuarioCreateRequest,
@@ -883,7 +744,6 @@ def registrar_usuario(
         )
 
 
-# Actualizar un usuario.
 @app.put("/api/pg/usuarios/{id_usuario}")
 def modificar_usuario(
     id_usuario: int,
@@ -906,7 +766,6 @@ def modificar_usuario(
             detail="El rol seleccionado no existe."
         )
 
-    # Evitar dejar el sistema sin administrador activo.
     es_admin_actual = (
         usuario_existente["rol"] == "Administrador"
         and usuario_existente["activo"]
@@ -954,7 +813,6 @@ def modificar_usuario(
         )
 
 
-# Activar o desactivar un usuario.
 @app.patch("/api/pg/usuarios/{id_usuario}/estado")
 def modificar_estado_usuario(
     id_usuario: int,
@@ -969,7 +827,6 @@ def modificar_estado_usuario(
             detail="Usuario no encontrado."
         )
 
-    # No permitir que el administrador se desactive a sí mismo.
     if (
         id_usuario == usuario_actual["id_usuario"]
         and not datos.activo
@@ -1013,7 +870,6 @@ def modificar_estado_usuario(
     }
 
 
-# Cambiar la contraseña de un usuario.
 @app.patch("/api/pg/usuarios/{id_usuario}/password")
 def modificar_password_usuario(
     id_usuario: int,
@@ -1049,6 +905,11 @@ def modificar_password_usuario(
             status_code=400,
             detail=str(error)
         )
+
+
+# ==================================================
+# DASHBOARD EN POSTGRESQL
+# ==================================================
 
 @app.get("/api/pg/dashboard/resumen")
 def consultar_resumen_dashboard():
