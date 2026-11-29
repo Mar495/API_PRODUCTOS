@@ -1,5 +1,6 @@
 fastapi
 uvicorn
-psycopg
+psycopg[binary]
 pwdlib[argon2]
 PyJWT
+python-dotenv

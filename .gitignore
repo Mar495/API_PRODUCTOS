@@ -2,3 +2,10 @@ venv/
 __pycache__/
 *.pyc
 productos.db
+
+# Archivos privados y locales
+.env
+productos.db
+venv/
+__pycache__/
+*.pyc

@@ -1,16 +1,19 @@
+import os
 import psycopg
+from dotenv import load_dotenv
+
+load_dotenv()
 
 
 def conectar_bd():
-    conexion = psycopg.connect(
-        host="localhost",
-        port=5432,
-        dbname="drogueria_cristo_rey",
-        user="postgres",
-        password="1234"
-    )
-    return conexion
+    database_url = os.getenv("DATABASE_URL")
 
+    if not database_url:
+        raise RuntimeError(
+            "No se ha configurado la variable DATABASE_URL"
+        )
+
+    return psycopg.connect(database_url)
 
 # Consultar todos los productos.
 def obtener_productos_pg():
