@@ -923,7 +923,3 @@ def modificar_password_usuario(
 def consultar_resumen_dashboard():
     return obtener_resumen_dashboard_pg()
 
-# ==================================================
-# REPORTE MENSUAL DE VENTAS
-# ==================================================
-
