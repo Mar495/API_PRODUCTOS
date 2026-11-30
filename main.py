@@ -57,6 +57,7 @@ from models import (
 from database_pg import (
     obtener_productos_pg,
     obtener_producto_pg,
+    obtener_producto_por_codigo_barras_pg,
     insertar_producto_pg,
     actualizar_producto_pg,
     desactivar_producto_pg,
@@ -75,6 +76,8 @@ from clientes_pg import (
     obtener_clientes_pg,
     crear_cliente_pg,
 )
+
+from catalogo_externo import buscar_producto_externo
 
 from dashboard_pg import obtener_resumen_dashboard_pg
 
@@ -344,6 +347,77 @@ def consultar_producto_postgres(id_producto: int):
         )
 
     return producto
+
+# ==================================================
+# BUSCAR PRODUCTO POR CÓDIGO DE BARRAS
+# ==================================================
+
+@app.get("/api/pg/productos/buscar-codigo/{codigo_barras}")
+def buscar_producto_por_codigo_barras(
+    codigo_barras: str,
+    usuario: dict = Depends(obtener_usuario_actual)
+):
+    codigo = codigo_barras.strip()
+
+    if not codigo:
+        raise HTTPException(
+            status_code=400,
+            detail="El código de barras es obligatorio."
+        )
+
+    producto = obtener_producto_por_codigo_barras_pg(codigo)
+
+    if producto is None:
+        raise HTTPException(
+            status_code=404,
+            detail="No se encontró un producto con ese código de barras."
+        )
+
+    return producto
+
+@app.get("/api/pg/productos/consultar-codigo/{codigo_barras}")
+def consultar_producto_por_codigo(
+    codigo_barras: str,
+    usuario: dict = Depends(obtener_usuario_actual)
+):
+    codigo = codigo_barras.strip()
+
+    if not codigo:
+        raise HTTPException(
+            status_code=400,
+            detail="El código de barras es obligatorio."
+        )
+
+    # 1. Buscar primero en nuestra base de datos
+    producto = obtener_producto_por_codigo_barras_pg(codigo)
+
+    if producto is not None:
+        return {
+            "estado": "registrado",
+            "producto": producto
+        }
+
+    # 2. Si no existe localmente, consultar el catálogo externo
+    try:
+        producto_externo = buscar_producto_externo(codigo)
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=503,
+            detail=str(error)
+        )
+
+    if producto_externo is None:
+        raise HTTPException(
+            status_code=404,
+            detail="No se encontró el producto en la base de datos ni en el catálogo externo."
+        )
+
+    return {
+        "estado": "externo",
+        "producto": producto_externo,
+        "mensaje": "Producto encontrado externamente. Requiere revisión antes de registrarse."
+    }
 
 
 @app.post("/api/pg/productos", status_code=201)

@@ -4,3 +4,4 @@ psycopg[binary]
 pwdlib[argon2]
 PyJWT
 python-dotenv
+requests
