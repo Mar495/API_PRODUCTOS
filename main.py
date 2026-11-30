@@ -630,6 +630,13 @@ def listar_ventas_postgres(
         archivadas=archivadas
     )
 
+@app.get("/api/pg/ventas/reporte-mensual")
+def consultar_reporte_ventas_mensuales(
+    anio: int = Query(ge=2000, le=2100),
+    usuario: dict = Depends(obtener_usuario_actual)
+):
+    return obtener_reporte_ventas_mensuales(anio)
+
 
 @app.get("/api/pg/ventas/{id_venta}")
 def consultar_detalle_venta_postgres(
@@ -920,9 +927,3 @@ def consultar_resumen_dashboard():
 # REPORTE MENSUAL DE VENTAS
 # ==================================================
 
-@app.get("/api/pg/ventas/reporte-mensual")
-def consultar_reporte_ventas_mensuales(
-    anio: int = Query(ge=2000, le=2100),
-    usuario: dict = Depends(obtener_usuario_actual)
-):
-    return obtener_reporte_ventas_mensuales(anio)
