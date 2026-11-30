@@ -9,12 +9,13 @@ def obtener_resumen_dashboard_pg():
         conexion = conectar_bd()
         cursor = conexion.cursor()
 
-        # 1. Ventas registradas durante el día actual.
+        # 1. Ventas activas registradas durante el día actual.
         cursor.execute("""
             SELECT COALESCE(SUM(total), 0)
             FROM ventas
             WHERE fecha >= CURRENT_DATE
-              AND fecha < CURRENT_DATE + INTERVAL '1 day';
+              AND fecha < CURRENT_DATE + INTERVAL '1 day'
+              AND archivada = FALSE;
         """)
 
         ventas_hoy = cursor.fetchone()[0] or 0
