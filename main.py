@@ -26,6 +26,7 @@ from ventas_pg import (
     archivar_venta,
     reactivar_venta,
     obtener_comprobante_venta,
+    obtener_reporte_ventas_mensuales,
 )
 
 from usuarios_pg import (
@@ -914,3 +915,14 @@ def modificar_password_usuario(
 @app.get("/api/pg/dashboard/resumen")
 def consultar_resumen_dashboard():
     return obtener_resumen_dashboard_pg()
+
+# ==================================================
+# REPORTE MENSUAL DE VENTAS
+# ==================================================
+
+@app.get("/api/pg/ventas/reporte-mensual")
+def consultar_reporte_ventas_mensuales(
+    anio: int = Query(ge=2000, le=2100),
+    usuario: dict = Depends(obtener_usuario_actual)
+):
+    return obtener_reporte_ventas_mensuales(anio)

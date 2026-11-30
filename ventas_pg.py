@@ -599,3 +599,83 @@ def obtener_comprobante_venta(id_venta):
 
     finally:
         conexion.close()
+
+
+        # ============================================================
+# REPORTE MENSUAL DE VENTAS
+# ============================================================
+
+def obtener_reporte_ventas_mensuales(anio):
+    conexion = conectar_bd()
+
+    try:
+        cursor = conexion.cursor()
+
+        cursor.execute("""
+            SELECT
+                EXTRACT(MONTH FROM fecha)::INTEGER AS mes,
+                COALESCE(SUM(total), 0) AS total_ventas,
+                COUNT(id_venta) AS cantidad_ventas
+            FROM ventas
+            WHERE EXTRACT(YEAR FROM fecha) = %s
+              AND estado = 'Completada'
+              AND archivada = FALSE
+            GROUP BY EXTRACT(MONTH FROM fecha)
+            ORDER BY mes;
+        """, (anio,))
+
+        filas = cursor.fetchall()
+
+        # Inicializar los doce meses.
+        meses = [
+            {
+                "mes": mes,
+                "nombre_mes": nombre,
+                "total_ventas": 0.0,
+                "cantidad_ventas": 0
+            }
+            for mes, nombre in enumerate([
+                "Enero", "Febrero", "Marzo",
+                "Abril", "Mayo", "Junio",
+                "Julio", "Agosto", "Septiembre",
+                "Octubre", "Noviembre", "Diciembre"
+            ], start=1)
+        ]
+
+        for fila in filas:
+            numero_mes = fila[0]
+            meses[numero_mes - 1]["total_ventas"] = float(fila[1])
+            meses[numero_mes - 1]["cantidad_ventas"] = fila[2]
+
+        total_general = sum(
+            mes["total_ventas"] for mes in meses
+        )
+
+        cantidad_general = sum(
+            mes["cantidad_ventas"] for mes in meses
+        )
+
+        promedio = (
+            total_general / cantidad_general
+            if cantidad_general > 0 else 0
+        )
+
+        mes_mayor = max(
+            meses,
+            key=lambda mes: mes["total_ventas"]
+        )
+
+        if total_general == 0:
+            mes_mayor = None
+
+        return {
+            "anio": anio,
+            "total_general": total_general,
+            "cantidad_general": cantidad_general,
+            "promedio_venta": round(promedio, 2),
+            "mes_mayor_ventas": mes_mayor,
+            "meses": meses
+        }
+
+    finally:
+        conexion.close()
